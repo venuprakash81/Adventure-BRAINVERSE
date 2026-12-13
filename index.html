@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VENU PRAKASH - BRAINVERSE ADVENTURE</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141331;color:white;font-family:system-ui,Arial;padding:14px;display:grid;place-items:center;min-height:100vh}.wrap{width:min(1100px,100%)}header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.logo{font-weight:1000;font-size:clamp(17px,3vw,25px)}.logo span{color:#ff80bd}.stats{display:flex;gap:7px;flex-wrap:wrap}.pill{background:#292650;border:1px solid #514b86;padding:8px 11px;border-radius:12px;font-size:13px;font-weight:850}.pill b{color:#ffe078}canvas{width:100%;display:block;aspect-ratio:16/9;background:#8bdcff;border:3px solid #5c55a0;border-radius:18px;box-shadow:0 18px 55px #0008;touch-action:none}.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:9px;color:#d2cef6;font-size:13px}.hint{background:#292650;padding:9px 12px;border-radius:12px}.overlay{position:fixed;inset:0;background:#0d0d25dd;display:grid;place-items:center;padding:16px;z-index:5}.panel{width:min(540px,100%);background:linear-gradient(145deg,#38316f,#1b1a43);border:1px solid #756ac0;border-radius:23px;padding:24px;text-align:center;box-shadow:0 25px 80px #0009}.panel h1{margin:5px 0 8px;font-size:clamp(25px,5vw,38px)}.panel p{color:#d8d4ff;line-height:1.5}.hide{display:none!important}.btn{border:0;border-radius:13px;padding:12px 18px;font-size:15px;font-weight:950;color:white;background:linear-gradient(100deg,#ff59a6,#805cff);cursor:pointer}.choices{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px 0}.choice{border:2px solid #625a9d;border-radius:15px;background:#292650;color:white;padding:12px 18px;cursor:pointer;font-weight:900}.choice.selected{border-color:#ffe078;background:#514486}.row{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:14px 0}.answers{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0}.answers button{background:#454080;color:white;border:1px solid #8d83cf;border-radius:12px;padding:12px;font-weight:900;cursor:pointer}.controls{display:none;justify-content:center;gap:12px;margin-top:12px}.controls button{width:64px;height:53px;background:#39336f;color:#fff;border:1px solid #7168b4;border-radius:14px;font-size:22px;font-weight:900;touch-action:none}@media(max-width:700px){.controls{display:flex}.foot{font-size:11px}}
+</style></head><body><div class="wrap">
+<header><div class="logo">🧠 VENU PRAKASH <span>BRAINVERSE ADVENTURE</span></div><div class="stats"><div class="pill">💎 <b id="gemCount">0</b></div><div class="pill">🌍 LEVEL <b id="level">1</b></div><div class="pill">⚡ <b id="difficulty">EASY</b></div><div class="pill">❤️ <b id="health">3</b></div></div></header>
+<canvas id="game" width="960" height="540"></canvas>
+<div class="foot"><span class="hint">⌨️ Move A/D or ←/→ · Jump W/↑/SPACE · Gate: E</span><span id="status">Collect gems, avoid slime monsters, reach the portal!</span></div>
+<div class="controls"><button data-k="left">◀</button><button data-k="jump">⬆</button><button data-k="right">▶</button></div></div>
+<div class="overlay" id="menu"><div class="panel"><div style="font-size:45px">🏃‍♀️🏃‍♂️🌈</div><h1>BRAINVERSE ADVENTURE</h1><p>Choose your hero and difficulty. Run, jump, cross tricky platforms, collect gems and escape through the portal. Each level gets more challenging!</p><h3>Choose your character</h3><div class="choices"><button class="choice selected" data-hero="boy">🧑 BOY</button><button class="choice" data-hero="girl">👧 GIRL</button></div><h3>Choose difficulty</h3><div class="choices"><button class="choice selected" data-diff="easy">🌱 EASY</button><button class="choice" data-diff="medium">🔥 MEDIUM</button><button class="choice" data-diff="hard">💀 HARD</button></div><button class="btn" id="start">START RUNNING! 🚀</button></div></div>
+<div class="overlay hide" id="quiz"><div class="panel"><div style="font-size:40px">🗝️</div><h1>PORTAL PUZZLE</h1><p id="question">Solve this to cross into the next level.</p><div class="answers" id="answers"></div><p id="feedback"></p><button class="btn hide" id="next">CROSS TO NEXT LEVEL ➜</button></div></div>
+<div class="overlay hide" id="dead"><div class="panel"><div style="font-size:45px">💥</div><h1>TRY AGAIN, HERO!</h1><p id="deadText">The adventure is not over.</p><button class="btn" id="retry">RESTART LEVEL</button></div></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),c=$('game'),g=c.getContext('2d'),W=960,H=540;
+let hero='boy',difficulty='easy',level=1,gems=0,hp=3,cam=0,frame=0,active=false,keys={},worldW=2200,plats=[],coins=[],foes=[],goal=0,need=5,quizDone=false;
+const p={x:55,y:300,w:34,h:48,vx:0,vy:0,on:false,inv:0};
+const themes=[['#82dcff','#4fc79e','#7d68e8'],['#ffc0d9','#e58b65','#995ad6'],['#b7a9ff','#65c5b2','#6559c8'],['#ffe18a','#56b8a4','#e77a99'],['#a8dfff','#75c5ed','#9a79e8']];
+const rand=(a,b)=>Math.random()*(b-a)+a;
+function say(t){$('status').textContent=t}
+function build(){
+ const theme=themes[(level-1)%themes.length];need=difficulty==='easy'?4:difficulty==='medium'?5:6;
+ const gapBoost=(difficulty==='easy'?0:difficulty==='medium'?28:55)+Math.min(75,(level-1)*5);
+ worldW=2100+Math.min(1100,level*45);
+ plats=[{x:0,y:470,w:350,h:100},{x:420,y:420-rand(0,18),w:145,h:120},{x:640,y:365-rand(0,20),w:130,h:175},{x:850,y:445,w:190,h:95},{x:1120,y:385,w:135,h:155},{x:1360,y:330,w:145,h:210},{x:1605,y:420,w:175,h:120},{x:1900,y:370,w:150,h:170},{x:worldW-250,y:455,w:250,h:85}];
+ // hard levels insert more stepping stones and moving hazard platforms
+ for(let x=2050;x<worldW-300;x+=240-gapBoost*.25){plats.push({x,y:rand(345,430),w:110,h:120})}
+ plats.sort((a,b)=>a.x-b.x);
+ coins=[];for(let i=0;i<need+4;i++){let x=180+i*((worldW-430)/(need+3));let nearest=plats.reduce((a,b)=>Math.abs(b.x+b.w/2-x)<Math.abs(a.x+a.w/2-x)?b:a);coins.push({x,y:nearest.y-48-rand(0,28),got:false})}
+ foes=[];let count=difficulty==='easy'?2:difficulty==='medium'?3:4;for(let i=0;i<count;i++){let x=560+i*(worldW-800)/count;foes.push({x,y:420,v:(i%2?1:-1)*(1+level*.05+(difficulty==='hard'?1:0)),lo:x-70,hi:x+70,alive:true})}
+ goal=worldW-145;quizDone=false;cam=0;p.x=55;p.y=350;p.vx=0;p.vy=0;p.inv=0;hp=3;
+ updateHud();say('Level '+level+': collect '+need+' gems and reach the portal!');
+}
+function updateHud(){$('gemCount').textContent=gems;$('level').textContent=level;$('difficulty').textContent=difficulty.toUpperCase();$('health').textContent=hp}
+function draw(){
+ const t=themes[(level-1)%themes.length],bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,t[0]);bg.addColorStop(1,'#f5f0ff');g.fillStyle=bg;g.fillRect(0,0,W,H);
+ for(let i=0;i<8;i++){let x=((i*170-cam*.2)%(W+180)+W+180)%(W+180)-80;g.fillStyle='#ffffff70';g.beginPath();g.arc(x,85+i%3*45,25+i%2*13,0,7);g.arc(x+30,90+i%3*45,22,0,7);g.fill()}
+ g.save();g.translate(-cam,0);
+ // decorative far trees/crystals
+ for(let x=80;x<worldW;x+=270){g.fillStyle='#ffffff40';g.beginPath();g.moveTo(x,470);g.lineTo(x+25,390);g.lineTo(x+50,470);g.fill()}
+ plats.forEach((a,i)=>{g.fillStyle=t[1];g.beginPath();g.roundRect(a.x,a.y,a.w,a.h,12);g.fill();g.fillStyle='#c7ffe7';g.beginPath();g.roundRect(a.x,a.y,a.w,12,8);g.fill();g.fillStyle='#ffffff30';for(let x=a.x+20;x<a.x+a.w-10;x+=32){g.beginPath();g.arc(x,a.y+28,3,0,7);g.fill()}});
+ coins.forEach(a=>{if(a.got)return;g.save();g.translate(a.x,a.y+Math.sin(frame*.08+a.x)*6);g.rotate(Math.PI/4);g.shadowColor='#fff06b';g.shadowBlur=18;g.fillStyle='#ffdf53';g.fillRect(-9,-9,18,18);g.restore()});
+ foes.forEach(a=>{if(!a.alive)return;g.fillStyle='#fa659e';g.beginPath();g.roundRect(a.x,a.y,36,30,13);g.fill();g.fillStyle='white';g.fillRect(a.x+8,a.y+9,5,7);g.fillRect(a.x+23,a.y+9,5,7);g.fillStyle='#302044';g.fillRect(a.x+10,a.y+11,2,3);g.fillRect(a.x+25,a.y+11,2,3)});
+ // portal
+ g.fillStyle='#513cba';g.beginPath();g.roundRect(goal,300,75,170,30);g.fill();g.fillStyle=quizDone?'#8effd1':'#ffe47b';g.beginPath();g.ellipse(goal+37,365,23,48,0,0,7);g.fill();g.fillStyle='white';g.font='bold 14px system-ui';g.fillText(quizDone?'GO!':need+' GEMS',goal+8,435);
+ // hero character, boy/girl appearance
+ if(!(p.inv>0&&Math.floor(frame/5)%2===0)){
+   g.fillStyle='#34234e40';g.beginPath();g.ellipse(p.x+17,p.y+49,19,5,0,0,7);g.fill();
+   g.fillStyle=hero==='girl'?'#ff65ad':'#4168ed';g.beginPath();g.roundRect(p.x+4,p.y+24,26,23,8);g.fill();
+   g.fillStyle='#ffcb9d';g.beginPath();g.arc(p.x+17,p.y+13,14,0,7);g.fill();
+   g.fillStyle=hero==='girl'?'#573052':'#4a2d20';g.beginPath();if(hero==='girl'){g.arc(p.x+17,p.y+10,15,Math.PI,Math.PI*2);g.fill();g.fillRect(p.x+2,p.y+9,7,24)}else{g.arc(p.x+17,p.y+6,13,Math.PI,Math.PI*2);g.fill()}
+   g.fillStyle='#28203c';g.fillRect(p.x+10,p.y+13,3,4);g.fillRect(p.x+22,p.y+13,3,4);
+   g.fillStyle='#fff';g.fillRect(p.x+7,p.y+46,9,5);g.fillRect(p.x+20,p.y+46,9,5);
+ }
+ g.restore();
+ g.fillStyle='#25204d';g.beginPath();g.roundRect(16,15,245,53,13);g.fill();g.fillStyle='white';g.font='bold 15px system-ui';g.fillText('LEVEL '+level+'  •  GEMS '+coins.filter(x=>x.got).length+'/'+need,30,38);g.fillStyle='#7669a9';g.fillRect(30,48,210,8);g.fillStyle='#ffe078';g.fillRect(30,48,210*Math.min(1,coins.filter(x=>x.got).length/need),8);
+}
+function physics(){
+ const left=keys.ArrowLeft||keys.KeyA,right=keys.ArrowRight||keys.KeyD,jump=keys.Space||keys.ArrowUp||keys.KeyW;
+ p.vx=left?-4.2:right?4.2:0;p.x+=p.vx;p.vy+=.58;p.y+=p.vy;p.x=Math.max(0,Math.min(worldW-p.w,p.x));
+ p.on=false;for(const a of plats){if(p.x+p.w>a.x&&p.x<a.x+a.w&&p.y+p.h>=a.y&&p.y+p.h<=a.y+23&&p.vy>=0){p.y=a.y-p.h;p.vy=0;p.on=true}}
+ if(jump&&p.on){p.vy=-12.5;p.on=false}
+ if(p.inv>0)p.inv--;
+ for(const a of coins){if(!a.got&&Math.abs(p.x+17-a.x)<28&&Math.abs(p.y+22-a.y)<35){a.got=true;gems++;updateHud();say('Crystal collected! Keep running!')}}
+ for(const e of foes){if(!e.alive)continue;e.x+=e.v;if(e.x<e.lo||e.x>e.hi)e.v*=-1;if(p.inv===0&&p.x+29>e.x&&p.x<e.x+33&&p.y+43>e.y){if(p.vy>2&&p.y+p.h<e.y+20){e.alive=false;p.vy=-8;say('Monster bounced! Nice move!')}else{hp--;p.inv=90;p.vy=-6;updateHud();say('Ouch! Avoid the slimes!');if(hp<=0)gameOver()}}}
+ if(p.y>H+80){hp=0;updateHud();gameOver()}
+ cam=Math.max(0,Math.min(worldW-W,p.x-W*.36));
+ if(p.x>goal-20&&!quizDone){if(coins.filter(x=>x.got).length>=need){say('Press E to solve the portal challenge!')}else say('You need '+(need-coins.filter(x=>x.got).length)+' more gems!')}
+}
+function loop(){if(active){frame++;physics();draw()}requestAnimationFrame(loop)}
+function gameOver(){active=false;$('deadText').textContent='You reached level '+level+'. Try again and cross every obstacle!';$('dead').classList.remove('hide')}
+function openQuiz(){if(coins.filter(x=>x.got).length<need){say('Collect '+need+' gems before opening the portal.');return}active=false;let q,opts,ans;let n=level+2;if(level%3===1){q='What comes next?  '+(n)+', '+(n+2)+', '+(n+4)+', ?';opts=[n+5,n+6,n+7,n+8];ans=n+6}else if(level%3===2){q='A runner crosses 3 bridges each day. How many bridges in 4 days?';opts=[7,10,12,14];ans=12}else{q='Which one does not belong: apple, banana, carrot, mango?';opts=['Apple','Carrot','Mango','Banana'];ans='Carrot'}$('question').textContent=q;$('feedback').textContent='';$('next').classList.add('hide');$('answers').innerHTML='';opts.sort(()=>Math.random()-.5).forEach(v=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>{if(String(v)===String(ans)){$('feedback').textContent='Correct! The portal is open!';quizDone=true;$('next').classList.remove('hide');$('answers').querySelectorAll('button').forEach(x=>x.disabled=true)}else{$('feedback').textContent='Not quite! Try another answer.'}};$('answers').appendChild(b)});$('quiz').classList.remove('hide')}
+function start(){ $('menu').classList.add('hide');$('dead').classList.add('hide');$('quiz').classList.add('hide');active=true;build();loop()}
+$('start').onclick=start;$('retry').onclick=()=>{hp=3;start()};
+$('next').onclick=()=>{$('quiz').classList.add('hide');level++;gems=0;build();active=true;say('Amazing! Welcome to level '+level+'!');};
+document.querySelectorAll('[data-hero]').forEach(b=>b.onclick=()=>{hero=b.dataset.hero;document.querySelectorAll('[data-hero]').forEach(x=>x.classList.toggle('selected',x===b))});
+document.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>{difficulty=b.dataset.diff;document.querySelectorAll('[data-diff]').forEach(x=>x.classList.toggle('selected',x===b))});
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyE'&&active&&p.x>goal-100&&p.x<goal+100)openQuiz()});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k,code=k==='left'?'ArrowLeft':k==='right'?'ArrowRight':'Space';b.addEventListener('pointerdown',e=>{e.preventDefault();keys[code]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[code]=false))});
+build();updateHud();requestAnimationFrame(loop);
+})();
+</script></body></html>
